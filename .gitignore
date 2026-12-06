@@ -1,3 +1,4 @@
-/bin/
-/datos-locales/
-*.exe
+/SistemaStreaming.exe
+/datos/
+*.tmp
+/resultado_verificacion.txt
