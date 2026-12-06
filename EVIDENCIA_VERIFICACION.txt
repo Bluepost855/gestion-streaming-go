@@ -1,0 +1,27 @@
+APRENDIZAJE AUTONOMO 2 - VERIFICACION DEL PROYECTO
+Fecha: 6 de diciembre de 2026
+Repositorio: https://github.com/Bluepost855/gestion-streaming-go
+Ejecucion comprobada: https://github.com/Bluepost855/gestion-streaming-go/actions/runs/47717846250
+Revision de codigo: 079705f51387b551eb980de64b168ccafe14cdf2
+
+RESULTADOS OBSERVADOS EN GITHUB ACTIONS
+Linux y Windows: correctos, 2 trabajos completados.
+Las seis pruebas automatizadas pasaron.
+Cobertura del paquete internal/streaming: 79,4 %.
+go vet ./...: correcto.
+go run ./cmd/streaming -demo: correcto con memoria y JSON.
+Compilacion del programa para ambos sistemas: correcta.
+
+ARCHIVOS RECUPERADOS
+Codigo formateado: Codigo-Go-formateado.zip.
+SHA-256: 4cc474914fb0cda73405a423cb674b62100f55206bb9ff1f9cf161d75eaaab39
+Programa para Windows: SistemaStreaming-Windows.zip.
+SHA-256: 1a581adb54bff78ac73b47f61481e940bb9643c601e7eb270d1852dc07c703cd
+Ambas huellas se contrastaron con las mostradas por GitHub.
+El codigo y el ejecutable se copiaron a la carpeta local proyecto.
+
+PENDIENTE EN ESTA PC
+Control de aplicaciones de Windows bloquea las herramientas de Go y SistemaStreaming.exe.
+La prueba de arranque local devuelve: Una directiva de Control de aplicaciones bloqueo este archivo.
+La demostracion para el video requiere un entorno autorizado donde Go o el programa puedan ejecutarse.
+No se modificaron las protecciones de Windows.

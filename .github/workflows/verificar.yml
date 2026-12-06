@@ -1,0 +1,65 @@
+name: Verificar proyecto Go
+on:
+  push:
+    branches: [main, autonomo-2]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verificar:
+    name: Pruebas y compilacion (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Obtener el codigo
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Preparar Go
+        uses: actions/setup-go@v7
+        with:
+          go-version: '1.25.x'
+          cache: false
+      - name: Formatear el codigo
+        run: gofmt -w cmd internal
+      - name: Ejecutar las pruebas
+        run: go test -v -cover ./...
+      - name: Analizar el codigo
+        run: go vet ./...
+      - name: Comprobar ambos repositorios
+        run: go run ./cmd/streaming -demo
+      - name: Compilar el programa
+        run: |
+          mkdir -p dist
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            go build -trimpath -o dist/SistemaStreaming.exe ./cmd/streaming
+          else
+            go build -trimpath -o dist/SistemaStreaming ./cmd/streaming
+          fi
+      - name: Conservar el programa compilado
+        uses: actions/upload-artifact@v7
+        with:
+          name: SistemaStreaming-${{ runner.os }}
+          path: dist/
+          if-no-files-found: error
+          retention-days: 14
+      - name: Conservar una copia del codigo formateado
+        if: runner.os == 'Linux'
+        uses: actions/upload-artifact@v7
+        with:
+          name: Codigo-Go-formateado
+          path: |
+            cmd/
+            internal/
+            go.mod
+          if-no-files-found: error
+          retention-days: 14
