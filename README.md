@@ -4,7 +4,11 @@ Aprendizaje Autónomo 2, Programación Orientada a Objetos. Continuación del si
 
 ## Estado de la verificación
 
-El 6 de diciembre de 2026, la ejecución local de `Verificar.cmd` se detuvo porque Control de aplicaciones de Windows bloqueó `C:\Program Files\Go\bin\gofmt.exe`. La compilación, las pruebas y la demostración todavía no se han podido verificar. El registro se conserva en `resultado_verificacion.txt`. Esta carpeta contiene código fuente, sin un ejecutable comprobado. Antes de grabar el video de funcionalidades, hay que completar la verificación en un entorno autorizado donde Go pueda ejecutarse.
+El 6 de diciembre de 2026, el proyecto pasó la [verificación en GitHub Actions](https://github.com/Bluepost855/gestion-streaming-go/actions/runs/47717846250) con Go 1.25.x en Linux y Windows. Pasaron las seis pruebas, `go vet`, la demostración con memoria y JSON y la compilación. Las pruebas del paquete `internal/streaming` alcanzaron una cobertura del 79,4 %. La consola se ejecutó mediante la demostración; no tiene pruebas unitarias propias.
+
+La carpeta local incluye el código formateado y `SistemaStreaming.exe`, descargados de esa ejecución y contrastados con sus huellas SHA-256. En esta PC, Control de aplicaciones de Windows bloquea tanto las herramientas de Go como el ejecutable. Por eso la ejecución local y la grabación de la consola siguen pendientes de un entorno autorizado. El registro original del bloqueo de Go se conserva localmente en `resultado_verificacion.txt`, excluido del repositorio.
+
+Cada actualización del proyecto vuelve a ejecutar el flujo [Verificar proyecto Go](https://github.com/Bluepost855/gestion-streaming-go/actions/workflows/verificar.yml). En sus resultados se pueden consultar los registros y descargar los programas compilados durante 14 días. El flujo solo tiene permisos de lectura sobre el código.
 
 ## Abrir y comprobar
 
@@ -123,4 +127,4 @@ Los resultados de esta tabla describen el comportamiento que debe comprobarse an
 
 ## Entrega
 
-La consigna solicita dos videos y el código en el repositorio del grupo. Esta carpeta contiene el desarrollo local y el material para grabar. El repositorio identificado en el trabajo anterior es `https://github.com/Bluepost855/gestion-streaming-go`. Antes de publicar, revisar las diferencias con la versión actual del repositorio y excluir los datos personales de prueba. Los videos se graban después de verificar el programa y se añaden a la entrega de Canvas.
+La consigna solicita dos videos y el código en el repositorio del grupo. El Autónomo 2 continúa el mismo repositorio utilizado en el primer trabajo: `https://github.com/Bluepost855/gestion-streaming-go`. El historial conserva el prototipo anterior. El desarrollo incorpora objetos encapsulados, manejo de errores, interfaces, menú de consola, persistencia JSON y pruebas automáticas. Los guiones y las diapositivas para grabar se encuentran en la carpeta local TA2. Los videos se graban en un entorno donde pueda ejecutarse el programa y se añaden a la entrega de Canvas junto con el enlace al repositorio.
