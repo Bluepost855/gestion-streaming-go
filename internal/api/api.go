@@ -1,45 +1,194 @@
-# Sistema de Gestión de Streaming
+package api
 
-**Evaluación en Contacto con el Docente · Programación Orientada a Objetos · UIDE**
+import (
+	"encoding/json"
+	"errors"
+	"io"
+	"log"
+	"net/http"
+	"strconv"
 
-Elías Gabriel Padilla García · 13 de diciembre de 2026
+	"github.com/Bluepost855/gestion-streaming-go/internal/streaming"
+)
 
-El proyecto gestiona un catálogo de películas, perfiles y avances de reproducción simulada. Esta entrega continúa los dos trabajos autónomos y agrega una API HTTP en Go con ocho operaciones. El servidor recibe solicitudes concurrentes y guarda el estado en un archivo JSON.
+type API struct{ sistema *streaming.Sistema }
 
-## Ejecutar
+func Nueva(s *streaming.Sistema) http.Handler {
+	a := API{s}
+	m := http.NewServeMux()
+	m.HandleFunc("GET /peliculas", a.buscar)
+	m.HandleFunc("POST /peliculas", a.registrarPelicula)
+	m.HandleFunc("PATCH /peliculas/{id}/titulo", a.renombrar)
+	m.HandleFunc("PUT /peliculas/{id}/disponibilidad", a.disponibilidad)
+	m.HandleFunc("POST /perfiles", a.registrarPerfil)
+	m.HandleFunc("GET /perfiles/{perfil}/historial", a.historial)
+	m.HandleFunc("GET /perfiles/{perfil}/avances/{pelicula}", a.reanudar)
+	m.HandleFunc("PUT /perfiles/{perfil}/avances/{pelicula}", a.pausar)
+	return m
+}
 
-Requiere Go 1.22 o posterior. Usa una terminal situada en esta carpeta.
+func jsonRespuesta(w http.ResponseWriter, estado int, cuerpo any) {
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.WriteHeader(estado)
+	if err := json.NewEncoder(w).Encode(cuerpo); err != nil {
+		log.Printf("escribir respuesta: %v", err)
+	}
+}
 
-```powershell
-go run ./cmd/servidor -datos datos/final-demo.json -ejemplos
-```
+func fallo(w http.ResponseWriter, estado int, mensaje string) {
+	jsonRespuesta(w, estado, map[string]string{"error": mensaje})
+}
 
-La API escucha en http://127.0.0.1:8080. Usa un archivo nuevo con `-ejemplos`: agrega C01 (La ruta del agua, 90 min), C02, P01 (Ana) y P02 (Luis). Para reabrir la misma sesión ejecuta el comando con la misma ruta, sin `-ejemplos`. Usa un solo proceso por archivo. Importa `Streaming.postman_collection.json` en Postman y ejecuta sus solicitudes en orden. La consola previa sigue disponible con `go run ./cmd/streaming`.
+func errorDominio(w http.ResponseWriter, err error) {
+	var validacion *streaming.ErrorValidacion
+	switch {
+	case errors.As(err, &validacion):
+		fallo(w, 400, err.Error())
+	case errors.Is(err, streaming.ErrNoExiste):
+		fallo(w, 404, err.Error())
+	case errors.Is(err, streaming.ErrDuplicado), errors.Is(err, streaming.ErrRetirado):
+		fallo(w, 409, err.Error())
+	default:
+		log.Printf("operación de streaming: %v", err)
+		fallo(w, 500, "No se pudo completar la operación")
+	}
+}
 
-## Ocho servicios web
+func leer(w http.ResponseWriter, r *http.Request, destino any) bool {
+	d := json.NewDecoder(http.MaxBytesReader(w, r.Body, 64<<10))
+	d.DisallowUnknownFields()
+	err := d.Decode(destino)
+	if err == nil && d.Decode(new(any)) == io.EOF {
+		return true
+	}
+	fallo(w, 400, "Se requiere un único objeto JSON válido de hasta 64 KiB")
+	return false
+}
 
-| Método y ruta | Operación | Ejemplo de cuerpo |
-| --- | --- | --- |
-| GET /peliculas?q=Documental | Buscar o listar películas. `incluir_retiradas=true` incluye las retiradas | |
-| POST /peliculas | Registrar película | `{"id":"C03","titulo":"Horizonte","genero":"Aventura","duracion":80}` |
-| PATCH /peliculas/C03/titulo | Cambiar título | `{"titulo":"Horizonte abierto"}` |
-| PUT /peliculas/C01/disponibilidad | Habilitar o retirar | `{"disponible":false}` |
-| POST /perfiles | Registrar perfil | `{"id":"P03","nombre":"María"}` |
-| GET /perfiles/P01/historial | Consultar historial, incluso de películas retiradas | |
-| GET /perfiles/P01/avances/C01 | Consultar minuto para iniciar o reanudar | |
-| PUT /perfiles/P01/avances/C01 | Guardar minuto de pausa | `{"minuto":35}` |
+func ficha(c streaming.Contenido) streaming.FichaContenido {
+	return streaming.FichaContenido{
+		ID: c.ID(), Titulo: c.Titulo(), Genero: c.Genero(),
+		Duracion: c.Duracion(), Disponible: c.Disponible(),
+	}
+}
 
-Usa `Content-Type: application/json` para solicitudes con cuerpo. Las operaciones devuelven 200 o 201 cuando se completan. Devuelven 400 por datos inválidos, 404 por registros inexistentes, 409 por duplicados o títulos retirados y 500 si no se puede guardar. Los perfiles son identificadores de espectadores. La reproducción se simula. El alcance es local, en un solo proceso.
+func (a API) buscar(w http.ResponseWriter, r *http.Request) {
+	q := r.URL.Query()
+	incluir := false
+	if q.Has("incluir_retiradas") {
+		var err error
+		incluir, err = strconv.ParseBool(q.Get("incluir_retiradas"))
+		if err != nil {
+			fallo(w, 400, "incluir_retiradas debe ser un valor booleano")
+			return
+		}
+	}
+	peliculas := a.sistema.Buscar(q.Get("q"), incluir)
+	lista := make([]streaming.FichaContenido, 0, len(peliculas))
+	for _, c := range peliculas {
+		lista = append(lista, ficha(c))
+	}
+	jsonRespuesta(w, 200, lista)
+}
 
-## Diseño y verificación
+func (a API) registrarPelicula(w http.ResponseWriter, r *http.Request) {
+	var req *struct {
+		ID       string `json:"id"`
+		Titulo   string `json:"titulo"`
+		Genero   string `json:"genero"`
+		Duracion int    `json:"duracion"`
+	}
+	if !leer(w, r, &req) {
+		return
+	}
+	if req == nil {
+		fallo(w, 400, "Indica los datos de la película")
+		return
+	}
+	resultado(w, 201, a.sistema.RegistrarContenido(req.ID, req.Titulo, req.Genero, req.Duracion))
+}
 
-La capa HTTP convierte el JSON en argumentos de los métodos de `Sistema`. El dominio conserva `Contenido`, `Perfil`, validaciones y el contrato `Repositorio` con sus implementaciones en memoria y JSON. `net/http` atiende conexiones concurrentes. Un mutex protege cada cambio mientras se prepara, valida, guarda y confirma el nuevo estado. El historial utiliza la combinación de perfil y película.
+func (a API) renombrar(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		Titulo string `json:"titulo"`
+	}
+	if !leer(w, r, &req) {
+		return
+	}
+	resultado(w, 200, a.sistema.RenombrarContenido(r.PathValue("id"), req.Titulo))
+}
 
-```powershell
-go test -v ./...
-go test -v ./internal/api -run TestSolicitudesConcurrentes
-go vet ./...
-go build ./...
-```
+func (a API) disponibilidad(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		Disponible *bool `json:"disponible"`
+	}
+	if !leer(w, r, &req) {
+		return
+	}
+	if req.Disponible == nil {
+		fallo(w, 400, "Indica disponible como true o false")
+		return
+	}
+	resultado(w, 200, a.sistema.CambiarDisponibilidad(r.PathValue("id"), *req.Disponible))
+}
 
-La prueba de aceptación por la capa HTTP ejecuta los ocho servicios y reabre el archivo de datos. La prueba de concurrencia arranca 12 escrituras con goroutines y un canal de inicio, espera con WaitGroup y verifica los 12 avances tras reabrir JSON.
+func (a API) registrarPerfil(w http.ResponseWriter, r *http.Request) {
+	var req streaming.FichaPerfil
+	if !leer(w, r, &req) {
+		return
+	}
+	resultado(w, 201, a.sistema.RegistrarPerfil(req.ID, req.Nombre))
+}
+
+func (a API) pausar(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		Minuto *int `json:"minuto"`
+	}
+	if !leer(w, r, &req) {
+		return
+	}
+	if req.Minuto == nil {
+		fallo(w, 400, "Indica el minuto de pausa")
+		return
+	}
+	resultado(w, 200, a.sistema.Pausar(r.PathValue("perfil"), r.PathValue("pelicula"), *req.Minuto))
+}
+
+func resultado(w http.ResponseWriter, estado int, err error) {
+	if err != nil {
+		errorDominio(w, err)
+		return
+	}
+	jsonRespuesta(w, estado, map[string]bool{"ok": true})
+}
+
+type posicion struct {
+	Pelicula   streaming.FichaContenido `json:"pelicula"`
+	Minuto     int                      `json:"minuto"`
+	Completada bool                     `json:"completada"`
+}
+
+func (a API) reanudar(w http.ResponseWriter, r *http.Request) {
+	m, err := a.sistema.Reanudar(r.PathValue("perfil"), r.PathValue("pelicula"))
+	if err != nil {
+		errorDominio(w, err)
+		return
+	}
+	jsonRespuesta(w, 200, struct {
+		posicion
+		TieneAvance bool `json:"tiene_avance"`
+	}{posicion{ficha(m.Contenido), m.Minuto, m.Minuto == m.Contenido.Duracion()}, m.TieneAvance})
+}
+
+func (a API) historial(w http.ResponseWriter, r *http.Request) {
+	h, err := a.sistema.Historial(r.PathValue("perfil"))
+	if err != nil {
+		errorDominio(w, err)
+		return
+	}
+	lista := make([]posicion, 0, len(h))
+	for _, e := range h {
+		lista = append(lista, posicion{ficha(e.Contenido), e.Minuto, e.Minuto == e.Contenido.Duracion()})
+	}
+	jsonRespuesta(w, 200, lista)
+}
