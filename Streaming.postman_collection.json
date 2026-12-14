@@ -1,0 +1,398 @@
+{
+  "info": {
+    "name": "Streaming Go - Evaluación final",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base",
+      "value": "http://127.0.0.1:8080"
+    }
+  ],
+  "item": [
+    {
+      "name": "01 Buscar documental",
+      "request": {
+        "method": "GET",
+        "url": "{{base}}/peliculas?q=Documental"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Respuesta JSON\", () => pm.response.json());"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 Registrar película",
+      "request": {
+        "method": "POST",
+        "url": "{{base}}/peliculas",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"id\": \"C03\",\n  \"titulo\": \"Horizonte\",\n  \"genero\": \"Aventura\",\n  \"duracion\": 80\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "pm.test(\"Respuesta JSON\", () => pm.response.json());"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 Cambiar título",
+      "request": {
+        "method": "PATCH",
+        "url": "{{base}}/peliculas/C03/titulo",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"titulo\": \"Horizonte abierto\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Respuesta JSON\", () => pm.response.json());"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 Registrar perfil",
+      "request": {
+        "method": "POST",
+        "url": "{{base}}/perfiles",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"id\": \"P03\",\n  \"nombre\": \"María\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "pm.test(\"Respuesta JSON\", () => pm.response.json());"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 Ana empieza en cero",
+      "request": {
+        "method": "GET",
+        "url": "{{base}}/perfiles/P01/avances/C01"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Respuesta JSON\", () => pm.response.json());"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 Guardar minuto 35",
+      "request": {
+        "method": "PUT",
+        "url": "{{base}}/perfiles/P01/avances/C01",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"minuto\": 35\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Respuesta JSON\", () => pm.response.json());"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 Rechazar minuto 95",
+      "request": {
+        "method": "PUT",
+        "url": "{{base}}/perfiles/P01/avances/C01",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"minuto\": 95\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+              "pm.test(\"Respuesta JSON\", () => pm.response.json());"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "08 Consultar historial de Ana",
+      "request": {
+        "method": "GET",
+        "url": "{{base}}/perfiles/P01/historial"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Respuesta JSON\", () => pm.response.json());"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "09 Luis empieza en cero",
+      "request": {
+        "method": "GET",
+        "url": "{{base}}/perfiles/P02/avances/C01"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Respuesta JSON\", () => pm.response.json());"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "10 Retirar documental",
+      "request": {
+        "method": "PUT",
+        "url": "{{base}}/peliculas/C01/disponibilidad",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"disponible\": false\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Respuesta JSON\", () => pm.response.json());"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "11 Buscar documental retirado",
+      "request": {
+        "method": "GET",
+        "url": "{{base}}/peliculas?q=Documental"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Respuesta JSON\", () => pm.response.json());"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "12 Ver historial con título retirado",
+      "request": {
+        "method": "GET",
+        "url": "{{base}}/perfiles/P01/historial"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Respuesta JSON\", () => pm.response.json());"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "13 Intentar reanudar título retirado",
+      "request": {
+        "method": "GET",
+        "url": "{{base}}/perfiles/P01/avances/C01"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+              "pm.test(\"Respuesta JSON\", () => pm.response.json());"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "14 Rehabilitar documental",
+      "request": {
+        "method": "PUT",
+        "url": "{{base}}/peliculas/C01/disponibilidad",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"disponible\": true\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Respuesta JSON\", () => pm.response.json());"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "15 Completar en 90",
+      "request": {
+        "method": "PUT",
+        "url": "{{base}}/perfiles/P01/avances/C01",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"minuto\": 90\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Respuesta JSON\", () => pm.response.json());"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "16 Confirmar finalización",
+      "request": {
+        "method": "GET",
+        "url": "{{base}}/perfiles/P01/historial"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Respuesta JSON\", () => pm.response.json());"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
